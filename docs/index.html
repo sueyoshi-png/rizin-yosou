@@ -31,7 +31,7 @@ nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid
 nav .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:4px}
 nav button{border:0;border-radius:0;border-bottom:4px solid transparent;padding:8px 2px;font-size:14px;font-weight:600;color:var(--sub);background:none}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
-#note{font-size:14px;color:var(--sub);margin:14px 0 0}
+#note{font-size:14px;color:var(--sub);margin:14px 0 0}#note.hush{background:var(--soft);color:var(--ink);padding:12px 14px;border-left:4px solid var(--red);line-height:1.6}
 article{padding-block:22px 6px}
 article h2{font-size:17px;font-weight:900;color:var(--red);border-bottom:2px solid #f00;padding-bottom:6px;margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 article h2 span{font-weight:700;font-size:14px;color:var(--sub)}
@@ -94,5 +94,5 @@ article h2 .by{margin:0}
 <dialog id="dlgName"><form method="dialog"><h2>自分の表示名</h2><label>12文字まで<input type="text" id="nameIn" maxlength="12" required></label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
 <dialog id="dlgBout"><form method="dialog"><h2 id="boutTitle">試合の変更</h2><div id="boutNames"><label>赤コーナー<input type="text" id="redIn" maxlength="40"></label><label>青コーナー<input type="text" id="blueIn" maxlength="40"></label><p class="by">選手を変えると、3人とも選び直しになります。</p></div><label><input type="checkbox" id="cancelIn">この試合は中止（採点しない）</label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.js?v=1798598592"></script>
+<script type="module" src="./app.js?v=1798599283"></script>
 </body></html>
