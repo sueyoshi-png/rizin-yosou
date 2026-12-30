@@ -1,5 +1,5 @@
 // 試作モード。通信せず、この画面の中だけで動く。ほか2人の予想は見本。
-import { BOUTS, MEMBERS } from './data.js';
+import { BOUTS, MEMBERS } from './data.js?v=1798598592';
 export function createStore(emit) {
   const s = { me: 'm1', names: {}, edits: {}, picks: {}, results: {}, progress: {}, demo: true, closed: false, status: 'ok' };
   const put = (m, id, p) => { s.picks[m + '_' + id] = p; (s.progress[m] ||= {})[id] = p.rev; };
