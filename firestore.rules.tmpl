@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function deadline() { return timestamp.date(2026, 12, 31) + duration.time(2, 30, 0, 0); } // 11:30 JST
+    function closed() { return request.time >= deadline(); }
+    function ses() { return /databases/$(database)/documents/sessions/$(request.auth.uid); }
+    function member() { return request.auth != null && exists(ses()); }
+    function me() { return get(ses()).data.member; }
+    function boutId(id) { return id in ['n1','n2','n3','k1','b1','b2','b3','b4','b5','b6','b7','b8','b9','b10','b11','b12','b13','b14']; }
+    function hash(t) { return hashing.sha256(t).toHexString().lower(); }
+
+    match /sessions/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['member', 'token'])
+        && request.resource.data.token is string
+        && ((request.resource.data.member == 'm1' && hash(request.resource.data.token) == '@H1@')
+         || (request.resource.data.member == 'm2' && hash(request.resource.data.token) == '@H2@')
+         || (request.resource.data.member == 'm3' && hash(request.resource.data.token) == '@H3@'));
+    }
+    match /members/{id} {
+      allow read: if member();
+      allow create, update: if member() && id == me()
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12;
+    }
+    match /progress/{id} {
+      allow read: if member();
+      allow create, update: if member() && id == me() && !closed();
+    }
+    match /picks/{id} {
+      allow read: if member() && (closed() || resource.data.member == me());
+      allow create, update: if member() && !closed()
+        && request.resource.data.member == me()
+        && boutId(request.resource.data.bout)
+        && id == me() + '_' + request.resource.data.bout
+        && request.resource.data.keys().hasOnly(['member','bout','winner','rev','at'])
+        && request.resource.data.winner in ['red', 'blue']
+        && request.resource.data.rev is int
+        && request.resource.data.at == request.time;
+    }
+    // 3ポイントは2試合まで、2ポイントは3試合まで
+    match /weights/{id} {
+      function okW() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['member','three','two']) && d.member == me()
+          && d.three is list && d.two is list && d.three.size() <= 2 && d.two.size() <= 3
+          && d.three.toSet().size() == d.three.size() && d.two.toSet().size() == d.two.size()
+          && !d.three.hasAny(d.two);
+      }
+      allow read: if member() && (closed() || resource.data.member == me());
+      allow create, update: if member() && !closed() && id == me() && okW();
+    }
+    match /results/{id} {
+      allow read, delete: if member();
+      allow create, update: if member() && closed() && boutId(id)
+        && request.resource.data.keys().hasOnly(['winner','by','at'])
+        && request.resource.data.winner in ['red', 'blue', 'draw', 'nc']
+        && request.resource.data.by == me()
+        && request.resource.data.at == request.time;
+    }
+    // 締切後は「中止」の切り替えだけ。選手名を変えると予想が無効になるため。
+    match /bouts/{id} {
+      function ok() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['red','blue','rev','cancelled'])
+          && d.red is string && d.red.size() <= 40 && d.blue is string && d.blue.size() <= 40
+          && d.rev is int && d.cancelled is bool;
+      }
+      allow read: if member();
+      allow create: if member() && boutId(id) && ok()
+        && (!closed() || (request.resource.data.rev == 0 && request.resource.data.red == '' && request.resource.data.blue == ''));
+      allow update: if member() && ok()
+        && (!closed() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled']));
+    }
+  }
+}
