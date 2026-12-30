@@ -85,6 +85,8 @@ article h2 .by{margin:0}
 .line .pts{margin:0}.line.two .pts{grid-template-columns:repeat(2,minmax(0,1fr))}.line .pts button{padding:0;font-size:14px}
 .card{margin:0 0 2px;font-size:15px}.row{padding:3px 0;font-size:14px}.row:last-child{margin-bottom:6px}
 #choose{max-width:420px;margin:auto;padding-block:28px;display:grid;gap:10px}#choose h2{font:900 26px/1.2 var(--big);margin:0 0 6px;text-align:center}#choose button{min-height:60px;font-size:20px;font-weight:700;border:2px solid #000}#choose button[aria-pressed=true]{background:#000;color:#fff}#choose .go{margin-top:12px;background:#e60000;border-color:#e60000;color:#fff}#choose .go:disabled{background:var(--soft);border-color:var(--line);color:var(--sub)}
+.one{margin:0;align-self:center;text-align:center;font-size:14px;font-weight:700;background:var(--soft);border-radius:6px;min-height:44px;display:grid;place-items:center}
+#bar strong small{display:block;font-size:13px;font-weight:700;margin-top:2px}
 </style></head><body>
 <div id="demo" hidden><div class="in">試作版（ほか2人は見本）<div class="chips" id="demoBtns"></div></div></div>
 <header><div class="in"><h1>超RIZIN.6 勝敗予想</h1><div id="clock"><p>投票締切<br><b>12/31 11:30</b></p><div id="when" role="timer"></div></div><p id="net"></p></div><div id="who" class="in" style="padding:0"></div></header>
@@ -94,5 +96,5 @@ article h2 .by{margin:0}
 <dialog id="dlgName"><form method="dialog"><h2>自分の表示名</h2><label>12文字まで<input type="text" id="nameIn" maxlength="12" required></label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
 <dialog id="dlgBout"><form method="dialog"><h2 id="boutTitle">試合の変更</h2><div id="boutNames"><label>赤コーナー<input type="text" id="redIn" maxlength="40"></label><label>青コーナー<input type="text" id="blueIn" maxlength="40"></label><p class="by">選手を変えると、3人とも選び直しになります。</p></div><label><input type="checkbox" id="cancelIn">この試合は中止（採点しない）</label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.js?v=1798599283"></script>
+<script type="module" src="./app.js?v=1798633084"></script>
 </body></html>

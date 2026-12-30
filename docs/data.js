@@ -6,14 +6,15 @@ export const MEMBERS = [
   { id: 'm3', name: 'くしやま' },
 ];
 const b = (id, label, red, blue, note = '') => ({ id, label, red, blue, note });
+// tie: 体重超過で、超過した選手が勝っても公式記録は無効試合になる試合。1点固定で、同点のときの順位決めだけに使う
 export const BOUTS = [
   b('b1', '第1試合', '梅野源治', '井原良太郎'),
-  b('b2', '第2試合', '火の鳥', '篠塚辰樹'),
+  { ...b('b2', '第2試合', '火の鳥', '篠塚辰樹', '同点のときだけ使う試合'), tie: true },
   b('b3', '第3試合', '村元友太郎', '山本アーセン'),
   b('b4', '第4試合', '冨澤大智', 'ドンマイ川端'),
   b('b5', '第5試合', 'ヒロヤ', '平本丈'),
   b('b6', '第6試合', 'ホセ・トーレス', 'ヤマザト・エンゾ・マサミ'),
-  b('b7', '第7試合', 'ヴガール・ケラモフ', '三井俊希'),
+  { ...b('b7', '第7試合', 'ヴガール・ケラモフ', '三井俊希', '同点のときだけ使う試合'), tie: true },
   b('b8', '第8試合', 'クレベル・コイケ', '安井飛馬'),
   b('b9', '第9試合', '大島沙緒里', 'ナターシャ・クジュティナ', '女子スーパーアトム級タイトルマッチ'),
   b('b10', '第10試合', 'スダリオ剛', 'エドポロキング', 'ヘビー級GP JAPAN 決勝'),
@@ -24,7 +25,8 @@ export const BOUTS = [
 ];
 // 各自が選べる高得点の試合数。firestore.rules の上限と同じにする
 export const LIMITS = { three: 2, two: 3 };
-export const weightOf = (w, id) => (w?.three?.includes(id) ? 3 : w?.two?.includes(id) ? 2 : 1);
+const TIE = new Set(BOUTS.filter(x => x.tie).map(x => x.id));
+export const weightOf = (w, id) => (TIE.has(id) ? 1 : w?.three?.includes(id) ? 3 : w?.two?.includes(id) ? 2 : 1);
 
 export const mergeBouts = edits => BOUTS.map(x => {
   const e = edits[x.id] || {};
@@ -41,16 +43,17 @@ export function score(bout, pick, result, weights) {
 }
 export function ranking(members, bouts, picks, results, weights) {
   const rows = members.map(m => {
-    let points = 0, hits = 0;
+    let points = 0, hits = 0, tie = 0;
     for (const x of bouts) {
       const s = score(x, picks[m.id + '_' + x.id], results[x.id], weights[m.id]);
-      points += s.points; hits += s.hit ? 1 : 0;
+      if (x.tie) tie += s.points;
+      else { points += s.points; hits += s.hit ? 1 : 0; }
     }
-    return { ...m, points, hits };
-  }).sort((a, c) => c.points - a.points || c.hits - a.hits);
+    return { ...m, points, hits, tie };
+  }).sort((a, c) => c.points - a.points || c.tie - a.tie || c.hits - a.hits);
   rows.forEach((r, i) => {
     const q = rows[i - 1];
-    r.rank = q && q.points === r.points && q.hits === r.hits ? q.rank : i + 1;
+    r.rank = q && q.points === r.points && q.tie === r.tie && q.hits === r.hits ? q.rank : i + 1;
   });
   return rows;
 }

@@ -1,12 +1,12 @@
 // 試作モード。通信せず、この画面の中だけで動く。ほか2人の予想は見本。
-import { BOUTS, MEMBERS } from './data.js?v=1798599283';
+import { BOUTS, MEMBERS } from './data.js?v=1798633084';
 export function createStore(emit) {
   const s = { me: 'm1', names: {}, edits: {}, picks: {}, results: {}, progress: {}, demo: true, closed: false, status: 'ok' };
   const put = (m, id, p) => { s.picks[m + '_' + id] = p; (s.progress[m] ||= {})[id] = p.rev; };
   BOUTS.forEach((x, i) => ['m2', 'm3'].forEach((m, j) => {
     if (m === 'm2' || i < 12) put(m, x.id, { winner: (i * 7 + j * 5) % 3 ? 'red' : 'blue', rev: 0 });
   }));
-  s.weights = { m2: { three: ['b14', 'b12'], two: ['b13', 'b11', 'b8'] }, m3: { three: ['b8', 'b5'], two: ['b2'] } };
+  s.weights = { m2: { three: ['b14', 'b12'], two: ['b13', 'b11', 'b8'] }, m3: { three: ['b8', 'b5'], two: ['b3'] } };
   s.progress.m2.confirmed = true;
   const view = () => {
     const picks = {};
