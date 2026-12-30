@@ -1,12 +1,13 @@
-import { firebaseConfig } from './config.js';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js';
+import { firebaseConfig } from './config.js?v=1798598592';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798598592';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TABS = [['pick', '予想'], ['all', 'みんなの予想'], ['result', '結果入力'], ['rank', '順位']];
-let tab = 'pick', st = null, store, lastClosed;
+let choosing = false, chosen = null, tab = 'pick', st = null, store, lastClosed;
 
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), hash = new URLSearchParams(location.hash.slice(1));
+const group = hash.get('g')?.split('.'); // グループ用URLに入っている3人分の鍵
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const deadline = local && q.has('deadline') ? +q.get('deadline') : DEADLINE; // テスト用（本番の締切はサーバー側でも守る）
 const closed = () => (st?.demo ? st.closed : Date.now() >= deadline);
@@ -90,7 +91,7 @@ const VIEWS = {
     return `<p id="note">結果 ${n} / ${live.length}試合</p>` +
       rows.map(r => `<div class="rank"><b>${n ? r.rank : '–'}</b><strong>${esc(r.name)}<small>${r.hits}試合的中</small></strong><em>${r.points}点</em></div>`).join('') +
       (c && done.length ? `<table><thead><tr><th>試合</th>${members().map(m => `<th>${esc(m.name)}</th>`).join('')}</tr></thead><tbody>${done.map(x => `<tr><td>${x.label}</td>${members().map(m => `<td>${score(x, st.picks[m.id + '_' + x.id], st.results[x.id], st.weights[m.id]).points}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '') +
-      `<button data-act="name">表示名を変える</button>`;
+      `<button data-act="name">表示名を変える</button>${group ? ' <button data-act="cBack">名前を選び直す</button>' : ''}`;
   },
 };
 
@@ -120,8 +121,14 @@ function bar() {
 }
 function render() {
   if (!st) return;
+  if (choosing || st.status === 'choose') {
+    $('tabs').innerHTML = $('who').innerHTML = ''; $('bar').hidden = true;
+    $('main').innerHTML = `<section id="choose"><h2>あなたは？</h2>${MEMBERS.map(m => `<button data-act="cPick" data-val="${m.id}" aria-pressed="${chosen === m.id}">${esc(st.names[m.id] || m.name)}</button>`).join('')}
+      <button data-act="cGo" class="go" ${chosen ? '' : 'disabled'}>この名前で入る</button></section>`;
+    return;
+  }
   if (!st.me || st.status === 'loading') {
-    $('main').innerHTML = `<p id="msg">${{ nokey: '自分専用のURLから開いてください。LINEなどで届いたリンクをもう一度押すと入れます。', error: '接続できませんでした。通信を確認して、ページを開き直してください。' }[st.status] || '読み込んでいます…'}</p>`;
+    $('main').innerHTML = `<p id="msg">${{ nokey: '届いたURLから開いてください。LINEで届いたリンクをもう一度押すと入れます。', error: '接続できませんでした。通信を確認して、ページを開き直してください。' }[st.status] || '読み込んでいます…'}</p>`;
     return;
   }
   const c = closed(), bs = bouts(), live = bs.filter(x => !x.cancelled), rk = ranking(members(), bs, c ? st.picks : {}, st.results, st.weights);
@@ -161,6 +168,11 @@ const acts = {
     if (k === 'N') jump(bouts().find(x => !x.cancelled && !myPick(x)));
     if (k === 'P') { const w = myWeights(); jump(bouts().find(x => !x.cancelled && weightOf(w, x.id) === 1)); }
   },
+  c(id, k, val) {
+    if (k === 'P') { chosen = val; render(); }
+    if (k === 'B') { choosing = true; chosen = null; render(); scrollTo(0, 0); }
+    if (k === 'G') run(store.choose(chosen));
+  },
   r(id, k, val) { run(store.saveResult(id, k === 'X' ? null : { winner: val })); },
 };
 document.addEventListener('click', e => {
@@ -193,8 +205,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js');
-  const token = new URLSearchParams(location.hash.slice(1)).get('k');
-  store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token, emulator });
-} else store = (await import('./store-demo.js')).createStore(emit);
+  const { createStore } = await import('./store-firebase.js?v=1798598592');
+  store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
+} else store = (await import('./store-demo.js?v=1798598592')).createStore(emit);
 setInterval(when, 1000);

@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, collection, query, where, onSnapshot, setDoc, deleteDoc, getDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
-export function createStore(emit, { config, deadline, token, emulator }) {
+export function createStore(emit, { config, deadline, token, group, emulator }) {
   const app = initializeApp(config);
   const auth = getAuth(app), db = getFirestore(app);
   if (emulator) {
@@ -39,7 +39,7 @@ export function createStore(emit, { config, deadline, token, emulator }) {
         const d = await getDoc(ses);
         if (d.exists()) s.me = d.data().member;
       }
-      if (!s.me) { s.status = 'nokey'; return push(); }
+      if (!s.me) { s.status = group ? 'choose' : 'nokey'; return push(); }
       listen('names', collection(db, 'members'), d => d.name);
       listen('edits', collection(db, 'bouts'), same);
       listen('progress', collection(db, 'progress'), same);
@@ -58,6 +58,11 @@ export function createStore(emit, { config, deadline, token, emulator }) {
     } catch (e) { console.error(e); s.status = 'error'; push(); }
   })();
   return {
+    // グループ用URL: 選んだ名前をこの端末に結び付ける。次からは選ばずに入れる
+    async choose(member) {
+      await setDoc(doc(db, 'sessions', auth.currentUser.uid), { member, token: group[+member[1] - 1] });
+      location.reload();
+    },
     // 予想・ポイント・確定状態をまとめて保存（全部通るか、全部通らないか）
     saveVote(picks, weights, confirmed) {
       const w = writeBatch(db), done = { confirmed };
