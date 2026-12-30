@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798598592';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798598592';
+import { firebaseConfig } from './config.js?v=1798599283';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798599283';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -68,7 +68,8 @@ const VIEWS = {
   },
   all() {
     const c = closed();
-    return bouts().map(x => `<article class="${x.cancelled ? 'off' : ''}">${head(x)}<p class="card">${esc(x.red)} vs ${esc(x.blue)}</p>${members().map(m => {
+    return (c ? '' : '<p id="note" class="hush"><b>投票締切までは、誰の予想も点数も見えません。</b><br>締切を過ぎると、全員分が一斉に表示されます。</p>') +
+      bouts().map(x => `<article class="${x.cancelled ? 'off' : ''}">${head(x)}<p class="card">${esc(x.red)} vs ${esc(x.blue)}</p>${members().map(m => {
       const p = validPick(x, st.picks[m.id + '_' + x.id]), r = st.results[x.id], w = weightOf(st.weights[m.id], x.id);
       const got = c && r && !x.cancelled ? score(x, p, r, st.weights[m.id]).points : null;
       return `<div class="row${got ? ' win' : ''}"><b>${esc(m.name)}</b><span>${c ? pickText(x, p) : st.progress[m.id]?.[x.id] === x.rev ? '投票済み' : '–'}</span>${c && p && !x.cancelled ? `<small class="w${w}">${w}点</small>` : '<small></small>'}<output>${got === null ? '' : got ? `+${got}` : '0'}</output></div>`;
@@ -205,7 +206,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798598592');
+  const { createStore } = await import('./store-firebase.js?v=1798599283');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798598592')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798599283')).createStore(emit);
 setInterval(when, 1000);
