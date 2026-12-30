@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798599283';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798599283';
+import { firebaseConfig } from './config.js?v=1798633084';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798633084';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -22,7 +22,7 @@ const dirty = () => !!(Object.keys(draft().picks).length || draft().weights);
 const myPick = x => validPick(x, draft().picks[x.id] || st.picks[st.me + '_' + x.id]);
 // 中止の試合に付けたポイントは数えず、ほかの試合へ回せる
 const myWeights = () => {
-  const w = draft().weights || st.weights[st.me] || {}, live = new Set(bouts().filter(x => !x.cancelled).map(x => x.id));
+  const w = draft().weights || st.weights[st.me] || {}, live = new Set(bouts().filter(x => !x.cancelled && !x.tie).map(x => x.id));
   return { three: (w.three || []).filter(i => live.has(i)), two: (w.two || []).filter(i => live.has(i)) };
 };
 const same = (a, b) => JSON.stringify([a?.three, a?.two]) === JSON.stringify([b?.three, b?.two]);
@@ -62,7 +62,7 @@ const VIEWS = {
     return bouts().map(x => {
       const p = myPick(x), dis = lock || x.cancelled, n = weightOf(w, x.id), had = st.picks[st.me + '_' + x.id];
       return `<article id="bout-${x.id}" class="${x.cancelled ? 'off' : lock ? 'lock' : ''}">${head(x, false, had && !p && !dis ? '<em class="need">選手変更</em>' : '')}<div class="line">${chooser('p', x, p, dis)}
-        ${x.cancelled ? '' : `<div class="pts" role="group" aria-label="当たったときの点数">${[1, 2, 3].map(v => btn('pP', x.id, v, n === v, `${v}点`, '', dis)).join('')}</div>`}
+        ${x.cancelled ? '' : x.tie ? '<p class="one">1点</p>' : `<div class="pts" role="group" aria-label="当たったときの点数">${[1, 2, 3].map(v => btn('pP', x.id, v, n === v, `${v}点`, '', dis)).join('')}</div>`}
         </div></article>`;
     }).join('');
   },
@@ -81,17 +81,18 @@ const VIEWS = {
       bouts().map(x => {
         const r = st.results[x.id], dis = !c || x.cancelled;
         const by = r ? `<span class="by">${esc(members().find(m => m.id === r.by)?.name)} ${hm(r.at)}</span>${dis ? '' : `<button data-act="rX" data-id="${x.id}" data-val="" aria-label="${x.label}の結果を取り消す">取消</button>`}` : '';
-        return `<article class="${x.cancelled ? 'off' : c ? '' : 'wait'}">${head(x, true, by)}<div class="line two">${chooser('r', x, r, dis)}
+        return `<article class="${x.cancelled ? 'off' : c ? '' : 'wait'}">${head(x.tie ? { ...x, note: r ? '' : '無効試合でも、勝った選手を選ぶ' } : x, true, by)}<div class="line two">${chooser('r', x, r, dis)}
         <div class="pts">${btn('rW', x.id, 'draw', r?.winner === 'draw', '引分', '', dis)}${btn('rW', x.id, 'nc', r?.winner === 'nc', '無効', '', dis)}</div></div></article>`;
       }).join('');
   },
   rank() {
     const bs = bouts(), live = bs.filter(x => !x.cancelled), n = live.filter(x => st.results[x.id]).length, c = closed();
     const rows = ranking(members(), bs, c ? st.picks : {}, st.results, st.weights);
+    const tieOn = live.some(x => x.tie && st.results[x.id]), tied = r => c && tieOn && rows.some(o => o !== r && o.points === r.points);
     const done = bs.filter(x => st.results[x.id] && !x.cancelled).reverse();
     return `<p id="note">結果 ${n} / ${live.length}試合</p>` +
-      rows.map(r => `<div class="rank"><b>${n ? r.rank : '–'}</b><strong>${esc(r.name)}<small>${r.hits}試合的中</small></strong><em>${r.points}点</em></div>`).join('') +
-      (c && done.length ? `<table><thead><tr><th>試合</th>${members().map(m => `<th>${esc(m.name)}</th>`).join('')}</tr></thead><tbody>${done.map(x => `<tr><td>${x.label}</td>${members().map(m => `<td>${score(x, st.picks[m.id + '_' + x.id], st.results[x.id], st.weights[m.id]).points}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '') +
+      rows.map(r => `<div class="rank"><b>${n ? r.rank : '–'}</b><strong>${esc(r.name)}<small>${r.hits}試合的中${tied(r) ? `　同点決着 +${r.tie}` : ''}</small></strong><em>${r.points}点</em></div>`).join('') +
+      (c && done.length ? `<table><thead><tr><th>試合</th>${members().map(m => `<th>${esc(m.name)}</th>`).join('')}</tr></thead><tbody>${done.map(x => `<tr><td>${x.label}</td>${members().map(m => { const v = score(x, st.picks[m.id + '_' + x.id], st.results[x.id], st.weights[m.id]).points; return `<td>${x.tie ? `(${v})` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : '') +
       `<button data-act="name">表示名を変える</button>${group ? ' <button data-act="cBack">名前を選び直す</button>' : ''}`;
   },
 };
@@ -112,9 +113,10 @@ const dots = (n, max) => '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.
 function bar() {
   const el = $('bar'), show = tab === 'pick' && !closed();
   el.hidden = !show; if (!show) return;
-  if (confirmed(st.me)) { el.className = 'fixed'; el.innerHTML = '<div class="in"><strong>投票確定</strong><button data-act="vUndo">修正する</button></div>'; return; }
   const w = myWeights(), rest = bouts().filter(x => !x.cancelled && !myPick(x)).length;
   const spare = w.three.length < LIMITS.three || w.two.length < LIMITS.two, busy = st.status === 'saving';
+  // 点数を付けた試合が後から1点固定になると、確定後でも枠が余る
+  if (confirmed(st.me)) { el.className = 'fixed'; el.innerHTML = `<div class="in"><strong>投票確定${spare ? '<small>点数を付け直せます</small>' : ''}</strong><button data-act="vUndo">修正する</button></div>`; return; }
   el.className = '';
   el.innerHTML = `<div class="in"><p><span>3点 ${dots(w.three.length, LIMITS.three)}</span><span>2点 ${dots(w.two.length, LIMITS.two)}</span></p>
     <button data-act="vSave" ${dirty() ? '' : 'disabled'}>${dirty() ? '一時保存' : busy ? '保存中' : doneCount(st.me) ? '保存済み' : '一時保存'}</button>
@@ -167,7 +169,7 @@ const acts = {
     if (k === 'F') saveVote(true).then(ok => ok && toast('投票を確定しました'));
     if (k === 'U') saveVote(false);
     if (k === 'N') jump(bouts().find(x => !x.cancelled && !myPick(x)));
-    if (k === 'P') { const w = myWeights(); jump(bouts().find(x => !x.cancelled && weightOf(w, x.id) === 1)); }
+    if (k === 'P') { const w = myWeights(); jump(bouts().find(x => !x.cancelled && !x.tie && weightOf(w, x.id) === 1)); }
   },
   c(id, k, val) {
     if (k === 'P') { chosen = val; render(); }
@@ -206,7 +208,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798599283');
+  const { createStore } = await import('./store-firebase.js?v=1798633084');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798599283')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798633084')).createStore(emit);
 setInterval(when, 1000);
