@@ -2,7 +2,7 @@
 // 17:45に出した版のアプリ（第9試合で出す設定）から読まれたときは、ページを読み直して新しい設定（第10試合で出す）に切り替える。2回読み直しても古いままなら、そのまま流す
 try { if (/[?&]v=1798706631(?!\d)/.test(import.meta.url)) { const n = +(sessionStorage.getItem('mid-reload') || 0); if (n < 2) { sessionStorage.setItem('mid-reload', n + 1); location.reload(); } } } catch {}
 // 取りやめ（本人の指示、12/31 18:15「やっぱり消していいよ」）: 入口が出てしまった画面では、すぐ隠して「見た」ことにする。エンディングの邪魔をしない
-try { if (typeof document !== 'undefined' && document.getElementById('end') && document.getElementById('endGo')) { localStorage.setItem('mid-v1', '1'); document.getElementById('end').hidden = true; } } catch {}
+try { if (typeof document !== 'undefined' && document.getElementById('end') && document.getElementById('endGo')) { localStorage.setItem('mid-v1', '1'); document.getElementById('end').hidden = true; setTimeout(() => { try { const y = scrollY, b = document.querySelector('[role=tab][aria-selected=true]'); if (b) { b.click(); scrollTo(0, y); } } catch {} }, 60); } } catch {} // 隠したあと、画面を描き直させる（全結果がそろっていれば、そのままエンディングの入口が出る）
 export const W = 1080, H = 1920;
 export const TL = { title: .45, up: 1.25, pill: 1.55, s2: 2.0, laneStep: .14, race: [2.9, 4.7], stamp: [5.0, 5.45, 6.0], s3: 7.4, cell: [7.9, 9.5], best: 9.9, out: 11.2, s4: 11.4, wipe: 12.3, end: 12.8 };
 // 画面が揺れる瞬間
