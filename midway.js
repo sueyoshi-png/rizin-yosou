@@ -10,7 +10,7 @@ const rnd = n => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s -
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
 const eo = x => 1 - Math.pow(1 - cl(x), 4), eb = x => { x = cl(x); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const sm = x => { x = cl(x); return x * x * (3 - 2 * x); };
-const GOLD = '#ecc477', GOLDG = ['#fff6cf', '#ffd766', '#f0ab22', '#9a6210'];
+const GOLD = '#ecc477', GOLDG = ['#fff6cf', '#ffd766', '#f0ab22', '#9a6210'], SILVG = ['#ffffff', '#dfe4ec', '#aab3c2', '#6f7888'];
 const MEDAL = { 1: ['#ffe9a6', '#f0ab22', '#9a6210'], 2: ['#f4f6f9', '#aab1bd', '#666d7a'], 3: ['#f3bd90', '#b8743a', '#6e3d16'] };
 const FONT = { m: 'EndMincho,"Hiragino Mincho ProN","Yu Mincho",serif', b: 'EndBebas,"Arial Narrow",sans-serif', a: 'EndAntique,EndMincho,"Hiragino Mincho ProN",serif', s: 'EndSans,"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif' };
 export function shake(t) {
@@ -71,17 +71,26 @@ function lane(c, t, D, i) {
     const w = bw2 * cur / D.scale; if (w > 0) { c.fillStyle = st > 0 ? grad(c, x0, x0 + w, (MEDAL[L.rank] || MEDAL[3]).slice().reverse()) : grad(c, x0, x0 + w, ['#8f97a6', '#ffffff']); c.fillRect(x0, by, w, bh); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x0 + w - 4, by - 5, 4, bh + 10); }
     c.restore();
   }
-  // 優勝の目: 残り試合の勝ち負けのうち、優勝できるのは何通りか
+  // 優勝の目: 残り試合の勝ち負けのうち、優勝できるのは何通りか。優勝に届かない人は「0通り」と出さず、届く順位の目（銀）か、残りでとれる点を出す
   if (a3 > 0) {
-    const q = cl((t - TL.cell[0]) / (TL.cell[1] - TL.cell[0])), lit = L.count * (1 - Math.pow(1 - q, 1.6)), shown = Math.round(lit), dead = L.count == 0, dim = dead ? mix(1, .5, cl((t - TL.cell[0]) * 2)) : 1;
-    c.save(); c.globalAlpha *= a3 * dim;
+    const A = L.alt, none = A && A.kind == 'none', silver = A && A.kind == 'rank', cnt = none ? A.gain : silver ? A.count : L.count;
+    const q = cl((t - TL.cell[0]) / (TL.cell[1] - TL.cell[0])), lit = cnt * (1 - Math.pow(1 - q, 1.6)), shown = Math.round(lit);
+    c.save(); c.globalAlpha *= a3;
     put(c, T(L.name, 's', 68, { maxW: 320, sh: 1 }), x0, y - 70, { align: 'left' });
-    const tot = T('/ ' + D.total, 'b', 84, { fill: '#e6e8ec' }), unit = T('通り', 's', 36, { wt: 700, fill: '#d4d7de' }), ux = x1 - unit.tw, tx = ux - 16 - tot.tw;
-    put(c, T(String(shown), 'b', 170, dead ? { fill: '#8a8d94' } : { grad: GOLDG, glow: 14 }), tx - 20, y - 48, { align: 'right' }); put(c, tot, tx, y - 24, { align: 'left' }); put(c, unit, ux, y - 16, { align: 'left' });
     const n = D.total, bw2 = x1 - x0, by = y + 62, bh = 40;
-    if (n <= 64) { const gap = n > 32 ? 2 : 4, cw = (bw2 - gap * (n - 1)) / n; for (let j = 0; j < n; j++) { const on = j < lit, fresh = on && j >= lit - 1 && q < 1; c.fillStyle = fresh ? '#fff' : on ? vgrad(c, by, by + bh, ['#ffe08a', '#f0ab22', '#b97a14']) : 'rgba(255,255,255,.13)'; c.fillRect(x0 + j * (cw + gap), by, cw, bh); } }
-    else { c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(x0, by, bw2, bh); c.fillStyle = grad(c, x0, x0 + bw2, ['#b97a14', '#ffd766']); c.fillRect(x0, by, bw2 * lit / n, bh); }
-    if (top) { const tg = T('最有力', 's', 30, { fill: '#17120a' }), tw = tg.tw + 40, k = mix(1.6, 1, eb(bt * 4)); c.save(); c.translate(x0 + tw / 2, y + 8); c.scale(k, k); c.fillStyle = vgrad(c, -24, 24, MEDAL[1]); rr(c, -tw / 2, -24, tw, 48, 8); c.fill(); put(c, tg, 0, 0); c.restore(); }
+    if (none) {
+      const unit = T('点', 'm', 58), num = T('+' + shown, 'b', 170, { fill: '#f1f3f6' }), ux = x1 - unit.tw;
+      put(c, unit, ux, y - 16, { align: 'left' }); put(c, num, ux - 14, y - 48, { align: 'right' }); put(c, T('最大あと', 's', 36, { wt: 700, fill: '#d4d7de' }), ux - 14 - num.tw - 18, y - 16, { align: 'right' });
+      put(c, T(`残り${A.left}試合を全部当てた場合`, 's', 32, { wt: 700, fill: '#c9ccd3' }), x1, by + bh / 2, { align: 'right' });
+    } else {
+      const tot = T('/ ' + D.total, 'b', 84, { fill: '#e6e8ec' }), unit = T('通り', 's', 36, { wt: 700, fill: '#d4d7de' }), ux = x1 - unit.tw, tx = ux - 16 - tot.tw;
+      put(c, T(String(shown), 'b', 170, silver ? { grad: SILVG, sh: 1 } : { grad: GOLDG, glow: 14 }), tx - 20, y - 48, { align: 'right' }); put(c, tot, tx, y - 24, { align: 'left' }); put(c, unit, ux, y - 16, { align: 'left' });
+      const lc = silver ? ['#ffffff', '#c3cad6', '#7d8696'] : ['#ffe08a', '#f0ab22', '#b97a14'];
+      if (n <= 64) { const gap = n > 32 ? 2 : 4, cw = (bw2 - gap * (n - 1)) / n; for (let j = 0; j < n; j++) { const on = j < lit, fresh = on && j >= lit - 1 && q < 1; c.fillStyle = fresh ? '#fff' : on ? vgrad(c, by, by + bh, lc) : 'rgba(255,255,255,.13)'; c.fillRect(x0 + j * (cw + gap), by, cw, bh); } }
+      else { c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(x0, by, bw2, bh); c.fillStyle = grad(c, x0, x0 + bw2, silver ? ['#7d8696', '#ffffff'] : ['#b97a14', '#ffd766']); c.fillRect(x0, by, bw2 * lit / n, bh); }
+    }
+    if (A) { const tg = T(none ? '意地を見せろ' : A.label, 's', 30, { fill: '#17120a' }), tw = tg.tw + 40; c.save(); c.translate(x0 + tw / 2, y + 8); c.fillStyle = vgrad(c, -24, 24, MEDAL[none ? 3 : 2]); rr(c, -tw / 2, -24, tw, 48, 8); c.fill(); put(c, tg, 0, 0); c.restore(); }
+    else if (top) { const tg = T('最有力', 's', 30, { fill: '#17120a' }), tw = tg.tw + 40, k = mix(1.6, 1, eb(bt * 4)); c.save(); c.translate(x0 + tw / 2, y + 8); c.scale(k, k); c.fillStyle = vgrad(c, -24, 24, MEDAL[1]); rr(c, -tw / 2, -24, tw, 48, 8); c.fill(); put(c, tg, 0, 0); c.restore(); }
     c.restore();
   }
   // 順位が決まった瞬間の光
@@ -111,13 +120,19 @@ export function makeData({ members, bouts, picks, results, weights, ranking, n }
   const liveB = bouts.filter(x => !x.cancelled), head = liveB.slice(0, n), rest = liveB.slice(n), res = {};
   for (const x of head) if (results[x.id]) res[x.id] = results[x.id];
   const rows = ranking(members, bouts, picks, res, weights), by = Object.fromEntries(rows.map(r => [r.id, r]));
-  const tieOn = bouts.some(x => !x.cancelled && x.tie && res[x.id]), total = 2 ** rest.length, count = Object.fromEntries(members.map(m => [m.id, 0]));
+  const tieOn = bouts.some(x => !x.cancelled && x.tie && res[x.id]), total = 2 ** rest.length, M = members.length, ids = f => Object.fromEntries(members.map(m => [m.id, f()]));
+  const le = ids(() => new Array(M + 2).fill(0)), reach = ids(() => M), mx = ids(() => 0); // le[k]=k位以上になる通り数、reach=届く最高の順位、mx=とれる最大の点
   for (let b = 0; b < total; b++) {
     const r2 = { ...res }; rest.forEach((x, j) => { r2[x.id] = { winner: b >> j & 1 ? 'red' : 'blue' }; });
-    for (const r of ranking(members, bouts, picks, r2, weights)) if (r.rank === 1) count[r.id]++;
+    for (const r of ranking(members, bouts, picks, r2, weights)) { for (let k = r.rank; k <= M; k++) le[r.id][k]++; if (r.rank < reach[r.id]) reach[r.id] = r.rank; if (r.points > mx[r.id]) mx[r.id] = r.points; }
   }
+  const count = ids(() => 0); for (const m of members) count[m.id] = le[m.id][1];
+  // 優勝に届かない人: 届く順位があればその目（例「逆転2位の目」）、最下位しかなければ残りでとれる点
+  const alt = r => { if (count[r.id] > 0) return null; const b = reach[r.id]; return b < M ? { kind: 'rank', rank: b, count: le[r.id][b], label: r.rank > b ? `逆転${b}位の目` : `${b}位の目` } : { kind: 'none', gain: mx[r.id] - r.points, left: rest.length }; };
   const max = Math.max(1, ...rows.map(r => r.points)), cmax = Math.max(...members.map(m => count[m.id])), same = members.every(m => count[m.id] === cmax);
-  const lanes = members.map(m => { const r = by[m.id]; return { name: r.name, points: r.points, rank: r.rank, slot: 2 - rows.filter(o => o.rank < r.rank).length, at: r.points / max, note: `${r.hits}試合的中`, tb: tieOn && rows.some(o => o !== r && o.points === r.points) ? `同点決着 +${r.tie}` : '', count: count[m.id], best: !same && count[m.id] === cmax }; });
+  const lanes = members.map(m => { const r = by[m.id]; return { name: r.name, points: r.points, rank: r.rank, slot: 2 - rows.filter(o => o.rank < r.rank).length, at: r.points / max, note: `${r.hits}試合的中`, tb: tieOn && rows.some(o => o !== r && o.points === r.points) ? `同点決着 +${r.tie}` : '', count: count[m.id], best: !same && count[m.id] === cmax, alt: alt(r) }; });
   const last = head[head.length - 1], at = `${last && last.label ? last.label : head.length + '試合'} 終了時点`;
-  return { lanes, max, scale: max * 1.08, total, at, left: `残り${rest.length}試合`, explain: [`残り${rest.length}試合の勝ち負けは、全部で${total}通り。`, 'そのうち、優勝（同点1位を含む）になるのは何通りか。'] };
+  const explain = [`残り${rest.length}試合の勝ち負けは、全部で${total}通り。`, 'そのうち、優勝（同点1位を含む）になるのは何通りか。'], sv = lanes.find(l => l.alt && l.alt.kind == 'rank');
+  if (sv) explain.push(`銀の数字は、${sv.alt.rank}位以上になる通り数。`);
+  return { lanes, max, scale: max * 1.08, total, at, left: `残り${rest.length}試合`, explain };
 }
