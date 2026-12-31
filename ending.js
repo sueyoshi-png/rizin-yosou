@@ -1,6 +1,4 @@
 // エンディングの時間割と、動画の上に重ねる文字（勝者・順位・点数・名前）。アプリと動画づくりの両方で使う
-// 途中経過の仕組みがない古い版のアプリ（15:49〜17:58に開いた画面）から読まれたときは、ページを読み直して新しい版に切り替える。2回読み直しても古いままなら、そのまま流す
-try { const u = import.meta.url; if (/[?&]v=(1798699664|1798706631)(?!\d)/.test(u) || /\/ending\.js\?r=\d+$/.test(u)) { const n = +(sessionStorage.getItem('end-reload') || 0); if (n < 2) { sessionStorage.setItem('end-reload', n + 1); location.reload(); } } } catch {}
 export const W = 1080, H = 1920;
 export const TL = { gong: [.25, .47, .69], dark: 1.05, title: 1.45, s2: 3.3, row0: 3.55, rowStep: .3, s2out: 8.3, s3: 8.5, slot: [8.5, 11.6], land: .32, label: .55, name: .72, roll: .72, lock: 1.6, note: 1.8, exit: 2.85, black: 14.7, s4: 15.6, reveal: 16.3, caption: 17.9, s4out: 20.2, s5: 20.4, wipe: 22.1, end: 22.6 };
 // 画面が揺れる瞬間。板に文字が載っている間は揺らさない（文字と板がずれて見えるため）
