@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798680780';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798680780';
+import { firebaseConfig } from './config.js?v=1798681161';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798681161';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -150,13 +150,13 @@ function render() {
   when();
   if (c && st.status !== 'offline') openGate();
 }
-// 締切後にページを開くと、1台につき1回だけ開封演出を出す。動画が流れなくても先へ進める
+// 締切後にページを開くと、1台につき1回だけ開封演出を出す。スキップは置かず、動画が流れないときだけ自動で先へ進める
 let opening = false;
 function openGate() {
   if (opening) return;
-  try { if (localStorage.getItem('opened-v2')) return; } catch { return; }
+  try { if (localStorage.getItem('opened-v2')) return; } catch {}
   opening = true; $('open').hidden = false;
-  const v = $('openV'); v.src = './kaifu2.mp4?v=1798680780'; v.preload = 'auto'; v.addEventListener('ended', openEnd);
+  const v = $('openV'); v.src = './kaifu2.mp4?v=1798681161'; v.preload = 'auto'; v.addEventListener('ended', openEnd); v.addEventListener('error', () => $('openUi').hidden && openEnd());
 }
 function openEnd() {
   if ($('open').classList.contains('out')) return;
@@ -191,10 +191,13 @@ const acts = {
     if (k === 'B') { choosing = true; chosen = null; render(); scrollTo(0, 0); }
     if (k === 'G') run(store.choose(chosen));
   },
-  o(id, k) {
-    if (k === 'S') return openEnd();
-    $('openUi').hidden = true; $('openSkip').hidden = false;
-    $('openV').play().catch(openEnd);
+  o() {
+    const v = $('openV'); let last = -1, idle = 0; $('openUi').hidden = true;
+    v.play().catch(openEnd);
+    const w = setInterval(() => { // 10秒進まなければ、止まったとみなして先へ進める
+      if ($('open').classList.contains('out')) return clearInterval(w);
+      idle = v.currentTime === last ? idle + 1 : 0; last = v.currentTime; if (idle >= 10) openEnd();
+    }, 1000);
   },
   r(id, k, val) { run(store.saveResult(id, k === 'X' ? null : { winner: val })); },
 };
@@ -228,7 +231,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798680780');
+  const { createStore } = await import('./store-firebase.js?v=1798681161');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798680780')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798681161')).createStore(emit);
 setInterval(when, 1000);

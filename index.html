@@ -89,10 +89,10 @@ article h2 .by{margin:0}
 #bar strong small{display:block;font-size:13px;font-weight:700;margin-top:2px}
 #open{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:grid;place-items:center;transition:opacity .45s}#open[hidden]{display:none}#open.out{opacity:0;pointer-events:none}
 #open video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-#openUi{position:relative;display:grid;gap:14px;justify-items:center;padding:24px;text-align:center}#openUi[hidden],#openSkip[hidden]{display:none}
+#openUi{position:relative;display:grid;gap:14px;justify-items:center;padding:24px;text-align:center}#openUi[hidden]{display:none}
 #openUi h2{font:900 clamp(40px,13vw,64px)/1.1 var(--big);margin:0;border:0;padding:0}#openUi h2::after{content:"";display:block;height:4px;background:#f00;margin-top:14px}
 #openUi p{margin:0 0 14px;font-size:16px}#openUi .go{min-height:64px;min-width:240px;font-size:22px;font-weight:900;background:var(--red);border-color:var(--red);color:#fff}
-#openUi small{font-size:13px;color:#bbb}#open .skip{background:none;border-color:#777;color:#ddd;font-size:14px}#openSkip{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;min-height:40px;background:rgba(0,0,0,.45)}
+#openUi small{font-size:13px;color:#bbb}
 </style></head><body>
 <div id="demo" hidden><div class="in">試作版（ほか2人は見本）<div class="chips" id="demoBtns"></div></div></div>
 <header><div class="in"><h1>超RIZIN.6 勝敗予想</h1><div id="clock"><p>投票締切<br><b>12/31 11:30</b></p><div id="when" role="timer"></div></div><p id="net"></p></div><div id="who" class="in" style="padding:0"></div></header>
@@ -101,7 +101,7 @@ article h2 .by{margin:0}
 <div id="bar" hidden></div>
 <dialog id="dlgName"><form method="dialog"><h2>自分の表示名</h2><label>12文字まで<input type="text" id="nameIn" maxlength="12" required></label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
 <dialog id="dlgBout"><form method="dialog"><h2 id="boutTitle">試合の変更</h2><div id="boutNames"><label>赤コーナー<input type="text" id="redIn" maxlength="40"></label><label>青コーナー<input type="text" id="blueIn" maxlength="40"></label><p class="by">選手を変えると、3人とも選び直しになります。</p></div><label><input type="checkbox" id="cancelIn">この試合は中止（採点しない）</label><div class="chips"><button type="button" data-close>やめる</button><button value="ok">保存</button></div></form></dialog>
-<div id="open" hidden><video id="openV" playsinline preload="none"></video><div id="openUi"><h2>投票終了</h2><p>3人の予想が出そろいました。</p><button data-act="oGo" class="go">開封する</button><small>音が出ます（約10秒）</small><button data-act="oSkip" class="skip">演出を見ずに進む</button></div><button id="openSkip" data-act="oSkip" class="skip" hidden>スキップ</button></div>
+<div id="open" hidden><video id="openV" playsinline preload="none"></video><div id="openUi"><h2>投票終了</h2><p>3人の予想が出そろいました。</p><button data-act="oGo" class="go">開封する</button><small>音が出ます（約10秒）</small></div></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.js?v=1798680780"></script>
+<script type="module" src="./app.js?v=1798681161"></script>
 </body></html>
