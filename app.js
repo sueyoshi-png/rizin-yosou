@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798681161';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798681161';
+import { firebaseConfig } from './config.js?v=1798699664';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798699664';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -148,7 +148,7 @@ function render() {
     $('demoBtns').innerHTML = members().map(m => btn('dMe', '', m.id, st.me === m.id, esc(m.name))).join('') + btn('dClose', '', '', false, st.closed ? '締切前へ' : '締切後へ');
   }
   when();
-  if (c && st.status !== 'offline') openGate();
+  if (c && st.status !== 'offline') { openGate(); try { endGate(bs, rk); } catch (e) { console.error(e); } }
 }
 // 締切後にページを開くと、1台につき1回だけ開封演出を出す。スキップは置かず、動画が流れないときだけ自動で先へ進める
 let opening = false;
@@ -156,13 +156,49 @@ function openGate() {
   if (opening) return;
   try { if (localStorage.getItem('opened-v2')) return; } catch {}
   opening = true; $('open').hidden = false;
-  const v = $('openV'); v.src = './kaifu2.mp4?v=1798681161'; v.preload = 'auto'; v.addEventListener('ended', openEnd); v.addEventListener('error', () => $('openUi').hidden && openEnd());
+  const v = $('openV'); v.src = './kaifu2.mp4?v=1798699664'; v.preload = 'auto'; v.addEventListener('ended', openEnd); v.addEventListener('error', () => $('openUi').hidden && openEnd());
 }
 function openEnd() {
   if ($('open').classList.contains('out')) return;
   try { localStorage.setItem('opened-v2', '1'); } catch {}
   $('openV').pause(); $('open').classList.add('out'); setTimeout(() => ($('open').hidden = true), 500);
   tab = 'all'; render(); scrollTo(0, 0);
+}
+// 全試合の結果がそろい、結果の確認が済んだ合図（results/k1）が入ると、1台につき1回だけエンディングを出す。
+// 勝者・順位・点数・名前は動画に入っていない。順位タブと同じ計算（ranking）から作り、動画の上に重ねて描く
+const END = { flag: 'k1', key: 'ended-v1', src: './ending.mp4?v=1798699664', fonts: [['EndMincho', './end-mincho.woff2?v=1798699664'], ['EndAntique', './end-antique.woff2?v=1798699664'], ['EndBebas', './end-bebas.woff2?v=1798699664'], ['EndSans', './end-sans.woff2?v=1798699664']] };
+let fin = null; // { state: 'load'（準備中）| 'ready'（ボタンを押せる）| 'play'（再生中）| 'done'（この結果ではもう流した）, sig, mod }
+const endSig = rows => rows.map(r => [r.id, r.rank, r.points, r.tie, r.hits].join()).join('|');
+function endFit() { // 動画と文字の枠を、画面に収まる 9:16 にそろえる
+  const w = Math.min(innerWidth, innerHeight * 9 / 16), box = $('endBox'), cv = $('endC'), pw = Math.min(fin?.cap || 1080, Math.round(w * (devicePixelRatio || 1)));
+  box.style.width = w + 'px'; box.style.height = w * 16 / 9 + 'px';
+  if (cv.width !== pw) { cv.width = pw; cv.height = Math.round(pw * 16 / 9); }
+}
+addEventListener('resize', () => fin && fin.state !== 'done' && endFit());
+function endGate(bs, rk) {
+  if (fin?.state === 'play') return; // 再生中は、途中で結果が動いても最後まで流す
+  const live = bs.filter(x => !x.cancelled), sig = endSig(rk);
+  let seen = null; try { seen = localStorage.getItem(END.key); } catch {}
+  const on = live.length > 0 && live.every(x => st.results[x.id]) && !!(st.demo || st.results[END.flag]) && seen !== sig && !(opening && !$('open').classList.contains('out'));
+  if (fin?.state === 'done') { if (!on || fin.sig === sig) return; fin = null; } // 流したあとで結果が直ったら、もう一度出す
+  if (!on) { if (fin) { fin = null; $('end').hidden = true; } return; } // 合図が取り消されたら引っ込める
+  if (fin) return;
+  const E = fin = { state: 'load' }, b = $('endGo'), v = $('endV');
+  $('end').classList.remove('out'); $('end').hidden = false; $('endUi').hidden = false; b.disabled = true; b.textContent = '準備中…'; endFit();
+  v.src = END.src; v.preload = 'auto';
+  const fonts = Promise.all(END.fonts.map(([n, u]) => new FontFace(n, `url(${u})`, n === 'EndSans' ? { weight: '900' } : {}).load().then(f => document.fonts.add(f)))).catch(e => console.error(e));
+  const mod = (async () => { for (let i = 0; ; i++) try { return await import(i ? `./ending.js?r=${i}` : './ending.js?v=1798699664'); } catch (e) { if (i >= 4) throw e; await new Promise(r => setTimeout(r, 3000)); } })();
+  const late = new Promise((r, no) => setTimeout(() => no(new Error('ending.js timeout')), 25000)); // 25秒たっても読めないときは、画面をふさがずに引っ込める
+  Promise.all([Promise.race([mod, late]), Promise.race([fonts, new Promise(r => setTimeout(r, 8000))])]).then(([m]) => {
+    if (fin !== E) return; E.mod = m; E.state = 'ready'; b.disabled = false; b.textContent = '結末を見る';
+  }, e => { console.error(e); if (fin === E) { E.state = 'done'; E.sig = sig; $('end').hidden = true; } }); // 読み込めないときは出さず、次に開いたときにもう一度試す
+}
+function endDone(E, ok) {
+  if (fin !== E || E.state !== 'play') return; E.state = 'done';
+  // 最後まで流れたら、この結果は見たことにする。流れなかったときは次に開いたときにもう一度出し、2回続けてだめなら出さない
+  try { const n = ok ? 0 : +(localStorage.getItem(END.key + '-miss') || 0) + 1; if (ok || n >= 2) localStorage.setItem(END.key, E.sig); else localStorage.setItem(END.key + '-miss', n); } catch {}
+  const v = $('endV'); v.pause(); $('end').classList.add('out'); setTimeout(() => { if (fin === E) $('end').hidden = true; }, 600);
+  tab = 'rank'; render(); scrollTo(0, 0);
 }
 let editing;
 const jump = x => { const y = $('bout-' + x.id).getBoundingClientRect().top + scrollY - 64; scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
@@ -199,6 +235,39 @@ const acts = {
       idle = v.currentTime === last ? idle + 1 : 0; last = v.currentTime; if (idle >= 10) openEnd();
     }, 1000);
   },
+  e() {
+    const E = fin; if (!E || E.state !== 'ready') return;
+    const bs = bouts(), ms = members(), rows = ranking(ms, bs, st.picks, st.results, st.weights);
+    const v = $('endV'), cv = $('endC'), x = cv.getContext('2d'); let last = -1, idle = 0, D;
+    E.state = 'play'; E.sig = endSig(rows); $('endUi').hidden = true;
+    try { D = E.mod.makeData({ members: ms, bouts: bs, picks: st.picks, results: st.results, weights: st.weights, rows, score }); }
+    catch (e) { console.error(e); return endDone(E, false); } // 重ねる文字を作れないときは流さず、順位へ進む
+    v.addEventListener('ended', () => endDone(E, true)); v.addEventListener('error', () => endDone(E, false));
+    v.play().catch(() => endDone(E, false));
+    const step = E.mod.warm?.(D), wu = () => { if (fin === E && E.state === 'play' && !step(8)) setTimeout(wu, 4); }; // 文字が出る前に、使う文字を先に作っておく
+    if (step) setTimeout(wu, 60);
+    let blank = false, prev = 0, slow = 0;
+    const draw = now => { // 動画の今の時刻に合わせて、文字を1コマずつ重ねる
+      if (fin !== E || E.state !== 'play') return;
+      const t = v.currentTime, on = E.mod.live ? E.mod.live(t) : true;
+      // 描くのが追いつかない端末では、文字の枠だけ一度粗くして、動きのなめらかさを優先する
+      if (on && prev && now - prev > 40 && !v.paused && ++slow > 14 && !E.cap) { E.cap = 720; endFit(); }
+      prev = now;
+      if (on || !blank) { // 重ねる文字がない間は描き直さない
+        const k = cv.width / E.mod.W; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, k, 0, 0);
+        if (on) try { E.mod.drawOverlay(x, t, D); } catch (e) { console.error(e); }
+        blank = !on;
+      }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    const w = setInterval(() => { // 10秒進まなければ、止まったとみなして順位へ進める
+      if (fin !== E || E.state !== 'play') return clearInterval(w);
+      if (document.visibilityState !== 'visible') return;
+      if (v.paused && !v.ended) v.play().catch(() => {});
+      idle = v.currentTime === last ? idle + 1 : 0; last = v.currentTime; if (idle >= 10) endDone(E, false);
+    }, 1000);
+  },
   r(id, k, val) { run(store.saveResult(id, k === 'X' ? null : { winner: val })); },
 };
 document.addEventListener('click', e => {
@@ -231,7 +300,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798681161');
+  const { createStore } = await import('./store-firebase.js?v=1798699664');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798681161')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798699664')).createStore(emit);
 setInterval(when, 1000);
