@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798680282';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798680282';
+import { firebaseConfig } from './config.js?v=1798680780';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798680780';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -148,19 +148,19 @@ function render() {
     $('demoBtns').innerHTML = members().map(m => btn('dMe', '', m.id, st.me === m.id, esc(m.name))).join('') + btn('dClose', '', '', false, st.closed ? '締切前へ' : '締切後へ');
   }
   when();
-  // 開封演出は作り直し中のため止めている
+  if (c && st.status !== 'offline') openGate();
 }
 // 締切後にページを開くと、1台につき1回だけ開封演出を出す。動画が流れなくても先へ進める
 let opening = false;
 function openGate() {
   if (opening) return;
-  try { if (localStorage.getItem('opened-v1')) return; } catch { return; }
+  try { if (localStorage.getItem('opened-v2')) return; } catch { return; }
   opening = true; $('open').hidden = false;
-  const v = $('openV'); v.src = './kaifu.mp4?v=1798680282'; v.preload = 'auto'; v.addEventListener('ended', openEnd);
+  const v = $('openV'); v.src = './kaifu2.mp4?v=1798680780'; v.preload = 'auto'; v.addEventListener('ended', openEnd);
 }
 function openEnd() {
   if ($('open').classList.contains('out')) return;
-  try { localStorage.setItem('opened-v1', '1'); } catch {}
+  try { localStorage.setItem('opened-v2', '1'); } catch {}
   $('openV').pause(); $('open').classList.add('out'); setTimeout(() => ($('open').hidden = true), 500);
   tab = 'all'; render(); scrollTo(0, 0);
 }
@@ -228,7 +228,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798680282');
+  const { createStore } = await import('./store-firebase.js?v=1798680780');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798680282')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798680780')).createStore(emit);
 setInterval(when, 1000);
