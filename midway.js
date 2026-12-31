@@ -1,4 +1,6 @@
 // 途中経過の時間割と、動画の上に重ねる文字（点数・順位・優勝の目）。アプリと動画づくりの両方で使う
+// 17:45に出した版のアプリ（第9試合で出す設定）から読まれたときは、ページを読み直して新しい設定（第10試合で出す）に切り替える。2回読み直しても古いままなら、そのまま流す
+try { if (/[?&]v=1798706631(?!\d)/.test(import.meta.url)) { const n = +(sessionStorage.getItem('mid-reload') || 0); if (n < 2) { sessionStorage.setItem('mid-reload', n + 1); location.reload(); } } } catch {}
 export const W = 1080, H = 1920;
 export const TL = { title: .45, up: 1.25, pill: 1.55, s2: 2.0, laneStep: .14, race: [2.9, 4.7], stamp: [5.0, 5.45, 6.0], s3: 7.4, cell: [7.9, 9.5], best: 9.9, out: 11.2, s4: 11.4, wipe: 12.3, end: 12.8 };
 // 画面が揺れる瞬間

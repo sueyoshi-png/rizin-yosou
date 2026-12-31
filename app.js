@@ -1,5 +1,5 @@
-import { firebaseConfig } from './config.js?v=1798706631';
-import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798706631';
+import { firebaseConfig } from './config.js?v=1798707441';
+import { DEADLINE, MEMBERS, LIMITS, mergeBouts, validPick, weightOf, score, ranking } from './data.js?v=1798707441';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -156,7 +156,7 @@ function openGate() {
   if (opening) return;
   try { if (localStorage.getItem('opened-v2')) return; } catch {}
   opening = true; $('open').hidden = false;
-  const v = $('openV'); v.src = './kaifu2.mp4?v=1798706631'; v.preload = 'auto'; v.addEventListener('ended', openEnd); v.addEventListener('error', () => $('openUi').hidden && openEnd());
+  const v = $('openV'); v.src = './kaifu2.mp4?v=1798707441'; v.preload = 'auto'; v.addEventListener('ended', openEnd); v.addEventListener('error', () => $('openUi').hidden && openEnd());
 }
 function openEnd() {
   if ($('open').classList.contains('out')) return;
@@ -166,9 +166,9 @@ function openEnd() {
 }
 // 全試合の結果がそろい、結果の確認が済んだ合図（results/k1）が入ると、1台につき1回だけエンディングを出す。
 // 勝者・順位・点数・名前は動画に入っていない。順位タブと同じ計算（ranking）から作り、動画の上に重ねて描く
-const END = { flag: 'k1', key: 'ended-v1', src: './ending.mp4?v=1798706631', mod: './ending.js?v=1798706631', ui: ['全試合終了', '最終結果が出ました。', '結末を見る', '音が出ます（約23秒）'], fonts: [['EndMincho', './end-mincho.woff2?v=1798706631'], ['EndAntique', './end-antique.woff2?v=1798706631'], ['EndBebas', './end-bebas.woff2?v=1798706631'], ['EndSans', './end-sans.woff2?v=1798706631']] };
-// 途中経過: 第9試合までの結果が入ると、1台につき1回だけ出す。あとから開いた人にも必ず1回出る（エンディングより先）
-const MID = { n: 9, key: 'mid-v1', src: './midway.mp4?v=1798706631', mod: './midway.js?v=1798706631', ui: ['途中経過', '第9試合まで終わりました。', '途中経過を見る', '音が出ます（約13秒）'] };
+const END = { flag: 'k1', key: 'ended-v1', src: './ending.mp4?v=1798707441', mod: './ending.js?v=1798707441', ui: ['全試合終了', '最終結果が出ました。', '結末を見る', '音が出ます（約23秒）'], fonts: [['EndMincho', './end-mincho.woff2?v=1798707441'], ['EndAntique', './end-antique.woff2?v=1798707441'], ['EndBebas', './end-bebas.woff2?v=1798707441'], ['EndSans', './end-sans.woff2?v=1798707441']] };
+// 途中経過: 第10試合までの結果が入ると、1台につき1回だけ出す。あとから開いた人にも必ず1回出る（エンディングより先）
+const MID = { n: 10, key: 'mid-v1', src: './midway.mp4?v=1798707441', mod: './midway.js?v=1798707441', ui: ['途中経過', '第10試合まで終わりました。', '途中経過を見る', '音が出ます（約13秒）'] };
 let fin = null; // { state: 'load'（準備中）| 'ready'（ボタンを押せる）| 'play'（再生中）| 'done'（この結果ではもう流した）, sig, mod }
 const endSig = rows => rows.map(r => [r.id, r.rank, r.points, r.tie, r.hits].join()).join('|');
 function endFit() { // 動画と文字の枠を、画面に収まる 9:16 にそろえる
@@ -305,7 +305,7 @@ const emulator = local && q.has('emu');
 const hosted = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 const config = firebaseConfig || (hosted ? await fetch('/__/firebase/init.json').then(r => r.json()) : null);
 if (config || emulator) {
-  const { createStore } = await import('./store-firebase.js?v=1798706631');
+  const { createStore } = await import('./store-firebase.js?v=1798707441');
   store = createStore(emit, { config: config || { projectId: 'demo-yosou', apiKey: 'demo' }, deadline, token: hash.get('k'), group, emulator });
-} else store = (await import('./store-demo.js?v=1798706631')).createStore(emit);
+} else store = (await import('./store-demo.js?v=1798707441')).createStore(emit);
 setInterval(when, 1000);
